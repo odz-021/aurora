@@ -37,7 +37,12 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = android.graphics.Color.rgb(8, 13, 25)
         window.navigationBarColor = android.graphics.Color.rgb(8, 13, 25)
-        registerReceiver(downloads, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE))
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(downloads, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            registerReceiver(downloads, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE))
+        }
         webView = WebView(this).apply {
             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             settings.javaScriptEnabled = true
