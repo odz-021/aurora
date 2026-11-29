@@ -22,6 +22,7 @@ class MainActivity : Activity() {
     private lateinit var webView: WebView
     private val worker = Executors.newSingleThreadExecutor()
     private var downloadId: Long = -1L
+    private var receiverRegistered = false
     private val downloads = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L) != downloadId) return
@@ -37,25 +38,30 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = android.graphics.Color.rgb(8, 13, 25)
         window.navigationBarColor = android.graphics.Color.rgb(8, 13, 25)
-        if (android.os.Build.VERSION.SDK_INT >= 33) {
-            registerReceiver(downloads, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), RECEIVER_NOT_EXPORTED)
-        } else {
-            @Suppress("DEPRECATION")
-            registerReceiver(downloads, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE))
+        try {
+            webView = WebView(this).apply {
+                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                settings.allowFileAccess = true
+                settings.allowContentAccess = false
+                addJavascriptInterface(UpdateBridge(), "AuroraNative")
+                webViewClient = WebViewClient()
+                webChromeClient = WebChromeClient()
+                setBackgroundColor(android.graphics.Color.rgb(8, 13, 25))
+                loadUrl("file:///android_asset/index.html")
+            }
+            setContentView(webView)
+        } catch (e: Exception) {
+            android.util.Log.e("AURORA", "WebView startup failed", e)
+            val message = android.widget.TextView(this).apply {
+                text = "AURORA tidak dapat memuat tampilan. Perbarui Android System WebView/Chrome, lalu coba lagi.\n\nDetail: ${e.javaClass.simpleName}"
+                textSize = 16f
+                setTextColor(android.graphics.Color.WHITE)
+                setPadding(32, 48, 32, 32)
+            }
+            setContentView(message)
         }
-        webView = WebView(this).apply {
-            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-            settings.javaScriptEnabled = true
-            settings.domStorageEnabled = true
-            settings.allowFileAccess = true
-            settings.allowContentAccess = false
-            addJavascriptInterface(UpdateBridge(), "AuroraNative")
-            webViewClient = WebViewClient()
-            webChromeClient = WebChromeClient()
-            setBackgroundColor(android.graphics.Color.rgb(8, 13, 25))
-            loadUrl("file:///android_asset/index.html")
-        }
-        setContentView(webView)
     }
 
     inner class UpdateBridge {
@@ -95,6 +101,15 @@ class MainActivity : Activity() {
                         startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
                         notifyPage("Izinkan AURORA memasang update, lalu tekan Download & Pasang lagi.")
                         return@runOnUiThread
+                    }
+                    if (!receiverRegistered) {
+                        if (android.os.Build.VERSION.SDK_INT >= 33) {
+                            registerReceiver(downloads, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), RECEIVER_NOT_EXPORTED)
+                        } else {
+                            @Suppress("DEPRECATION")
+                            registerReceiver(downloads, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE))
+                        }
+                        receiverRegistered = true
                     }
                     val request = DownloadManager.Request(Uri.parse(url))
                         .setTitle("Update AURORA Trading Analyzer")
@@ -137,7 +152,7 @@ class MainActivity : Activity() {
         if (::webView.isInitialized && webView.canGoBack()) webView.goBack() else super.onBackPressed()
     }
     override fun onDestroy() {
-        try { unregisterReceiver(downloads) } catch (_: Exception) {}
+        if (receiverRegistered) { try { unregisterReceiver(downloads) } catch (_: Exception) {} }
         worker.shutdownNow()
         if (::webView.isInitialized) webView.destroy()
         super.onDestroy()
