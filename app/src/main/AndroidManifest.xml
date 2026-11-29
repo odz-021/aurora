@@ -5,6 +5,8 @@
     <application
         android:allowBackup="false"
         android:label="AURORA Trading Analyzer"
+        android:icon="@drawable/ic_aurora_launcher"
+        android:roundIcon="@drawable/ic_aurora_launcher"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:usesCleartextTraffic="false"
         android:supportsRtl="true">
