@@ -72,6 +72,17 @@ class MainActivity : Activity() {
                     conn.connectTimeout = 10000; conn.readTimeout = 10000
                     conn.setRequestProperty("Accept", "application/vnd.github+json")
                     conn.setRequestProperty("User-Agent", "AURORA-Android")
+                    val httpCode = conn.responseCode
+                    if (httpCode == 404) {
+                        val payload = JSONObject().put("error", "Belum ada rilis APK resmi di GitHub. Ini bukan masalah koneksi internet.")
+                        runOnUiThread { webView.evaluateJavascript("window.auroraUpdateResult && window.auroraUpdateResult($payload)", null) }
+                        return@execute
+                    }
+                    if (httpCode !in 200..299) {
+                        val payload = JSONObject().put("error", "GitHub merespons HTTP $httpCode. Coba lagi nanti.")
+                        runOnUiThread { webView.evaluateJavascript("window.auroraUpdateResult && window.auroraUpdateResult($payload)", null) }
+                        return@execute
+                    }
                     val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
                     val tag = json.optString("tag_name", "")
                     val assets = json.optJSONArray("assets")
@@ -86,7 +97,7 @@ class MainActivity : Activity() {
                     runOnUiThread { webView.evaluateJavascript("window.auroraUpdateResult && window.auroraUpdateResult($payload)", null) }
                     conn.disconnect()
                 } catch (e: Exception) {
-                    val payload = JSONObject().put("error", "Tidak dapat memeriksa update. Periksa koneksi internet.")
+                    val payload = JSONObject().put("error", "Pemeriksaan update gagal: ${e.javaClass.simpleName}. Periksa jaringan atau coba lagi.")
                     runOnUiThread { webView.evaluateJavascript("window.auroraUpdateResult && window.auroraUpdateResult($payload)", null) }
                 }
             }
