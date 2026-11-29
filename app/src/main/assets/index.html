@@ -15,6 +15,7 @@
 <div class="foot">AURORA · Analisis saja · Tidak melakukan transaksi · Data publik Deriv</div>
 </main>
 <script>
+let pendingUpdateUrl='';window.auroraUpdateResult=function(r){if(r.error){$('updateStatus').textContent=r.error;return}if(r.available){pendingUpdateUrl=r.url;$('updateStatus').textContent='Update tersedia: '+r.latest+' (terpasang '+r.installed+').';$('installUpdate').disabled=false}else{$('updateStatus').textContent='AURORA sudah versi terbaru ('+(r.installed||'')+').';$('installUpdate').disabled=true}};window.auroraUpdateMessage=function(m){$('updateStatus').textContent=m};$('checkUpdate').onclick=()=>{if(window.AuroraNative)window.AuroraNative.checkForUpdate();else $('updateStatus').textContent='Fitur update hanya tersedia di aplikasi Android.'};$('installUpdate').onclick=()=>{if(pendingUpdateUrl&&window.AuroraNative)window.AuroraNative.downloadAndInstall(pendingUpdateUrl)};
 const WS='wss://api.derivws.com/trading/v1/options/ws/public';let ws=null,candles=[],active=[],currentSymbol='1HZ100V';const $=id=>document.getElementById(id);
 function status(ok,msg){$('dot').className='dot'+(ok?' on':'');$('conn').textContent=msg}
 function send(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))}
